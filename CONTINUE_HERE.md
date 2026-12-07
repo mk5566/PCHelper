@@ -82,11 +82,14 @@ Each item was a deliberate user decision. Change one only if the user reopens it
 
 1. Delete the `%LOCALAPPDATA%\hermes-cleanup-quarantine-20261207\` quarantine?
    Keep it until the Edge automation profiles are confirmed expendable.
-2. Choose the replacement model for Hermes `nvidia-builder`.
-3. Remove the leftover Python 3.14 machine registry and package-cache entries
+2. Deploy the hardened machine updater with an elevated
+   `scripts/Update-PCMachineApps.ps1 -Register -WhatIf`, then `-Register`?
+   Until then the protected copy runs the pre-hardening script.
+3. Choose the replacement model for Hermes `nvidia-builder`.
+4. Remove the leftover Python 3.14 machine registry and package-cache entries
    (elevated)? The retired helper is in `work/retired-scripts/`.
-4. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
-5. BitLocker: only if a recovery-key storage plan is made.
+5. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
+6. BitLocker: only if a recovery-key storage plan is made.
 
 ## Local rollback material (ignored; never commit)
 
@@ -113,17 +116,19 @@ Each item was a deliberate user decision. Change one only if the user reopens it
   - Added `scripts/Get-PCStatus.ps1`.
   - The safety preflight now scans staged content.
   - The skills were corrected for 26H2 GA and Point-in-time restore.
-- Script hardening backlog (deferred; do not change live updater behavior without
-  a separate reviewed change):
-  - `Update-PCApps.ps1`: approved Store package scope, a single owner for machine
-    Git, and a rollback manifest for portable swaps.
-  - `Update-PCMachineApps.ps1`: lock shared with the user task, atomic staging of
-    the protected copy, and cleanup after a failed registration.
-  - BCD hypervisor scripts: identify the entry by GUID and re-enumerate after the
-    change.
+- 2026-12-07 updater hardening (separate reviewed change):
+  - Both updaters support `-Check`/`-WhatIf` and share the lock
+    `Global\PCHelperAppUpdates`; a scheduled run waits up to 90 min for it.
+  - Portable swaps keep the previous generation, roll back automatically, and
+    never delete user config.
+  - `Update-PCMachineApps.ps1 -Register` stages the copy atomically and restores
+    the old copy and task if registration fails.
+  - The user script is live from the next run, 2026-12-14. The machine side is
+    **not deployed** until an approved elevated `-Register`.
 
 ## Next action
 
 The next Monday run is 2026-12-14. Afterward, run `scripts/Get-PCStatus.ps1` and
-confirm that the App Updates task result is 0x0 and that `UDCService` is still
-Disabled.
+confirm that the App Updates task result is 0x0, that `work/app-updates.log`
+shows the new lock and verification lines, and that `UDCService` is still
+Disabled. Then ask about open decision 2 (deploying the machine updater).
