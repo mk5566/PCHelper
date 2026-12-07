@@ -1,6 +1,6 @@
 # This PC hardware snapshot
 
-From inventory **2026-08-13**. Refresh `../../../../inventory/PC_PROFILE.md` after any driver or BIOS change. The inventory folder is local and intentionally absent from a clean clone. Do not treat this table as live.
+Driver and BIOS cells are from inventory **2026-08-13**. Refresh `../../../../inventory/PC_PROFILE.md` after any driver or BIOS change. The inventory folder is local and intentionally absent from a clean clone. Do not treat this table as live. OS sentences in sibling skills do not override the profile. Current posture: `../../../../CONTINUE_HERE.md`. History: `../../../../docs/history/2026.md`.
 
 | Part | Identity | Notes |
 |---|---|---|
@@ -15,4 +15,4 @@ From inventory **2026-08-13**. Refresh `../../../../inventory/PC_PROFILE.md` aft
 
 Driver sources for this chassis: Lenovo Support for 83DC (BIOS/EC/chipset/hotkey/audio); Intel for Arc and AX211; WD/SanDisk for the SN740. Confirm current BIOS vs Lenovo’s published latest at execution time.
 
-16 GB is four times the Windows 11 *minimum* (4 GB on Learn), not a requirement. This 155H is a current-generation Intel mobile part — do not apply Windows 10-era “unsupported CPU” advice. 26H1 (build 28000) is a new-silicon train, not a driver update for this laptop.
+16 GB is four times the Windows 11 *minimum* (4 GB on Learn), not a requirement. This 155H is a current-generation Intel mobile part — do not apply Windows 10-era “unsupported CPU” advice. 26H1 (family 28000) is a new-silicon train, not a driver update for this laptop. This PC’s OS identity comes from the profile (last confirmed 2026-12-07: Home 26H2, 26300.10075). Re-fetch before quoting that build.

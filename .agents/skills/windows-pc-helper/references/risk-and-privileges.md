@@ -17,7 +17,7 @@ State **risk**, **required privileges**, and restart expectation once for each r
 |---|---|---|---|
 | None | Read-only; no persistent change | Inventory, Task Manager, Reliability Monitor, Event Viewer, `Get-*`, Settings pages viewed but not changed | No |
 | Low | Reversible per-user or documented control with limited scope | Power mode, Energy saver, startup-app toggle, Game Mode, privacy app-permission toggle, `chkdsk /scan` | No; capture current state and written undo |
-| Medium | Machine-wide, deletes selected data, or servicing-adjacent; can affect other apps or need restart | Storage Sense cleanup after reviewing categories, optional Windows Update driver, WinGet/app uninstall, HAGS, Memory Integrity, optional features, Fast Startup | Applicable rollback; restore point when it materially covers the change |
+| Medium | Machine-wide, deletes selected data, or servicing-adjacent; can affect other apps or need restart | Storage Sense cleanup after reviewing categories, optional Windows Update driver, WinGet/app uninstall, HAGS, Memory Integrity, optional features, Fast Startup | Applicable rollback (export / Settings undo). Do not create classic System Restore points. Do not disable Point-in-time restore |
 | High | System files, services, BCD, disk repair, encryption, AV, or firmware | DISM `/RestoreHealth`, `sfc /scannow`, `chkdsk /f` or `/r`, service start-type, BCD, BitLocker, BIOS/UEFI update | Required applicable recovery path (`non-destructive-change.md`); firmware uses OEM recovery, not System Restore |
 | Destructive | The intended operation deletes data or reinstalls/repartitions the system | Reset this PC, format, delete/recreate partitions, recovery-drive wipe | User-data backup **and** explicit acceptance; not a “tweak” |
 

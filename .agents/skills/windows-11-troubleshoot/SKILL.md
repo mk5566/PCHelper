@@ -13,8 +13,8 @@ Restate, in the user’s words: what fails, when it started, how often, what cha
 
 ## 2. Cheap evidence first
 
-1. Read `../../../inventory/PC_PROFILE.md` and the Health / CollectionWarnings sections of the local `inventory/raw/inventory.json` when they exist. A clean clone will not contain inventory because it is intentionally ignored.
-2. Reliability Monitor: Win+R → `perfmon /rel` → **Reliability Monitor** window. Top: stability index chart (days). Red circles = critical, yellow = warnings, blue = information. Click the day the user noticed the problem; the **Reliability details** list at the bottom shows source and event. Open the first critical in that cluster, not only the last.
+1. Read `../../../inventory/PC_PROFILE.md` and the Health / CollectionWarnings sections of the local `inventory/raw/inventory.json` when they exist. A clean clone will not contain inventory because it is intentionally ignored. `../../../inventory/BASELINE_ASSESSMENT.md` is historical; do not treat it as current.
+2. Reliability Monitor: Win+R → `perfmon /rel` → **Reliability Monitor** window. Top: stability index chart (days). Red circles = critical, yellow = warnings, blue = information. Click the day the user noticed the problem; the **Reliability details** list at the bottom shows source and event. Open the first critical in that cluster, not only the last. For a boot loop or BSOD, record the bugcheck on that row before any driver theory.
 3. Event Viewer: Start → **Event Viewer** or `eventvwr.msc`. Left tree: **Windows Logs > System**. Action pane → **Filter Current Log** → Event level: Critical and Error, Logged: Last 7 days. Or re-query if inventory is stale:
 
    ```powershell
@@ -25,7 +25,9 @@ Restate, in the user’s words: what fails, when it started, how often, what cha
 4. Application log only if the failing app is named.
 5. Task Manager / Resource Monitor **while the symptom is happening** (CPU, disk queue, GPU, commit, the specific process).
 6. Device Manager / `Get-PnpDevice -PresentOnly` for problem codes.
-7. Windows Update history + `Get-HotFix` if the failure began after Patch Tuesday or a feature update.
+7. Settings > Windows Update > **Update history** if the failure began after Patch Tuesday or a feature update. Optional CBS sample: `Get-CimInstance Win32_QuickFixEngineering` — not `wmic`, and not as a substitute for Update history.
+8. Also read System events 41 and 1001 when the symptom is a boot loop or BSOD.
+9. Before a servicing or boot repair, open the Learn release-health page for the installed version and re-fetch it. A remembered list is not current. On 2026-12-04 the 26H2 page listed a confirmed boot failure on old `PxHlpa64.sys` at build 26300.9818.
 
 Do not collect minidumps, WER reports, or traces until the user agrees. They can contain paths and user data. Keep any copy under `inventory/` (gitignored).
 

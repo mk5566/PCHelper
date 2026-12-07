@@ -18,3 +18,8 @@ secrets/
 # Temporary files and generated logs.
 *.tmp
 *.log
+
+# Local scratch, vendor manuals, and personal notes.
+.tmp/
+/*.pdf
+IDEA.md

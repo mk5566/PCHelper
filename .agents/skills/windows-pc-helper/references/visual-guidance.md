@@ -1,6 +1,6 @@
 # Visual, whole-system guidance
 
-Every user-facing procedure must be followable on a **full Windows 11 desktop** (24H2/25H2 Settings). Cover the whole relevant window, not an isolated key or a single button.
+Every user-facing procedure must be followable on a **full Windows 11 desktop** (24H2/25H2/26H2 Settings). Cover the whole relevant window, not an isolated key or a single button.
 
 ## Writing rules
 
@@ -14,10 +14,10 @@ Every user-facing procedure must be followable on a **full Windows 11 desktop** 
 ## Screenshots
 
 - **Allowed:** a capture of the **user’s live** Settings/dialog, or an official Microsoft Support screenshot that matches this version. Annotate with arrows/labels that match the written steps.
-- **Forbidden:** generated or mocked Windows UI (Imagine, DALL·E, “fake Settings”). Invented chrome will not match 24H2/25H2 and will mislead.
+- **Forbidden:** generated or mocked Windows UI (Imagine, DALL·E, “fake Settings”). Invented chrome will not match 24H2/25H2/26H2 and will mislead.
 - If no live capture is available, write the visual description below. Do not invent a picture.
 
-## Settings chrome (24H2 / 25H2)
+## Settings chrome (24H2 / 25H2 / 26H2)
 
 Settings is a two-pane window. **Left:** Home, System, Bluetooth & devices, Network & internet, Personalization, Apps, Accounts, Time & language, Gaming, Accessibility, **Privacy & security**, **Windows Update**. Home edition hides some System rows (Remote Desktop host). **Right:** page title, then stacked rows. A trailing `>` opens a subpage. Toggles sit on the right of each row.
 
@@ -29,7 +29,7 @@ Search box at the top of Settings filters pages; prefer a named path over search
 | Display | Settings > System > Display | `ms-settings:display` | Brightness, night light, scale, resolution, refresh rate; **Graphics** at the bottom |
 | Power & battery | Settings > System > Power & battery | `ms-settings:powersleep` | Battery graph (laptops), **Power mode** (Plugged in / On battery dropdowns: Best power efficiency, Balanced, Best performance), **Energy saver**, screen/sleep timeouts, Energy recommendations |
 | Storage / Storage Sense | Settings > System > Storage | `ms-settings:storagesense` then Storage Sense `ms-settings:storagepolicies` | Drive C: bar, category list; Storage Sense toggle and cleanup rules |
-| Recovery | Settings > System > Recovery | `ms-settings:recovery` | Recovery options: Fix problems using Windows Update, Advanced startup, Reset this PC; Point-in-time restore if offered |
+| Recovery | Settings > System > Recovery | `ms-settings:recovery` | Fix problems using Windows Update, Advanced startup, Reset this PC. Point-in-time restore, if shown, is observe-only unless the user asks to use it. It is not System Restore |
 | Optional features | Settings > System > Optional features | `ms-settings:optionalfeatures` | Installed features, View features, More Windows features (legacy OptionalFeatures.exe) |
 | Startup apps | Settings > Apps > Startup | `ms-settings:startupapps` | Per-app toggle + measured impact (High/Medium/Low/Not measured) |
 | Installed apps | Settings > Apps > Installed apps | `ms-settings:appsfeatures` | Search, sort, **…** → Advanced options / Uninstall |
@@ -49,7 +49,7 @@ Search box at the top of Settings filters pages; prefer a named path over search
 | Reliability Monitor | `perfmon /rel` | Calendar of days; red circles = critical, yellow = warnings; bottom list of events that day. Click an event for source and check for a solution. |
 | Event Viewer | `eventvwr.msc` | Left tree (Windows Logs > System / Application), center list, bottom preview. Filter Current Log rather than scrolling raw. |
 | Device Manager | `devmgmt.msc` | Tree by class. Yellow triangle = problem. Right-click → Properties → **Driver** tab for version, Update, Roll Back, Uninstall. |
-| System Protection | Start → **Create a restore point** | **System Properties** dialog, **System Protection** tab. See `non-destructive-change.md`. |
+| System Protection | Start → **Create a restore point** | **System Properties**, **System Protection** tab. Do **not** enable on this PC. This is not Point-in-time restore. See `non-destructive-change.md` |
 
 ## Scope this project covers
 

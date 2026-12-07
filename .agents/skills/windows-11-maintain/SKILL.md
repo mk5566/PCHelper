@@ -10,7 +10,7 @@ Load `windows-pc-helper`. Read `../windows-pc-helper/references/sources.md` for 
 ## Windows Update
 
 1. Settings > **Windows Update** (`ms-settings:windowsupdate`). Left nav last item highlighted. Main pane: status sentence (“You’re up to date” or a pending KB name), last-checked time, **Check for updates**, **Pause for 1 week**. **More options**: Update history, Advanced options (optional updates, Delivery Optimization, active hours).
-2. `Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 15`
+2. Prefer Settings > Windows Update > **Update history** (complete list). For a CBS/QFE sample only: `Get-CimInstance Win32_QuickFixEngineering | Sort-Object InstalledOn -Descending | Select-Object -First 15 HotFixID, Description, InstalledOn`. `Get-HotFix` is the same QFE class — it is **not** full Update history. Do not use `wmic`.
 3. Pending reboot (inventory already checks these):
 
    ```powershell
@@ -19,15 +19,15 @@ Load `windows-pc-helper`. Read `../windows-pc-helper/references/sources.md` for 
    ```
 
 4. Install the current monthly cumulative (B) from Windows Update. For a specific KB only, Microsoft Update Catalog — not third-party “update tuners.”
-5. 24H2 → 25H2: enablement package after the device is current on 24H2. See `windows-11-operate`. Do not install 26H1 onto this class of PC.
-6. If Learn release-health shows this edition/version is near or past end of updates, the supported hop from 24H2 is 25H2. Confirm dates in `../windows-pc-helper/references/sources.md` before stating them.
+5. This PC is on 26H2. Do not install 26H1. Do not offer 25H2. See `windows-11-operate`.
+6. If a fresh release-health check shows this edition is near or past end of updates, name only the hop that page documents. Do not quote dates from `../windows-pc-helper/references/sources.md`.
 7. Never uninstall or hide a quality update without a documented regression and a rollback plan.
 
 ## Storage
 
 Order:
 
-1. Settings > System > **Storage** (`ms-settings:storagesense`). Title **Storage**. Top: **Local Disk (C:)** usage bar and free/total. Category rows (Installed apps, Temporary files, Other, …). This PC last showed ~83% free.
+1. Settings > System > **Storage** (`ms-settings:storagesense`). Title **Storage**. Top: **Local Disk (C:)** usage bar and free/total. Category rows (Installed apps, Temporary files, Other, …). Read free space from the page or `../../../inventory/PC_PROFILE.md`. Do not reuse an old percentage.
 2. Open **Storage Sense** (`ms-settings:storagepolicies`). Toggle at top. Then: Cleanup of temporary files; Automatic User content cleanup; Recycle Bin / Downloads age dropdowns (Downloads only if the user accepts); locally available cloud content. **Run Storage Sense now** at the bottom.
 3. Delivery Optimization cache: Settings > Windows Update > Advanced > Delivery Optimization > Advanced.
 4. `DISM /Online /Cleanup-Image /AnalyzeComponentStore` first. Use `/StartComponentCleanup` only when cleanup is recommended and the user accepts that superseded component versions are deleted immediately rather than after the normal grace period. Add `/ResetBase` only when the user accepts that all currently installed update packages become non-uninstallable.
@@ -39,7 +39,7 @@ Do not run CCleaner or WinSxS-deleting scripts.
 
 Use native `%SystemRoot%\System32\Dism.exe`. On this PC the PowerShell DISM provider can return `Class not registered`; that is not image damage.
 
-**On this PC:** `/RestoreHealth` and `sfc /scannow` can restore deliberately removed Defender payloads. The component store already reports **repairable**. Do not repair “because CheckHealth said repairable” unless there is a matching user-visible servicing failure **and** the user accepts Defender may return.
+**On this PC:** `/RestoreHealth` and `sfc /scannow` can restore deliberately removed Defender payloads. Re-run CheckHealth. An older “repairable” result is not current evidence. Do not repair because CheckHealth said repairable unless there is a matching user-visible servicing failure **and** the user accepts Defender may return.
 
 Approved sequence when those conditions are met:
 
@@ -62,7 +62,7 @@ Never format or shrink/extend partitions without a backup confirmation and an ex
 
 ## Backup and restore points
 
-Follow `../windows-pc-helper/references/non-destructive-change.md`. Before disk repair or a feature update, confirm the applicable recovery path and a user-data backup the user already has (do not invent one). Create a System Restore point when it can meaningfully protect Windows system state; it is not a document backup and cannot roll back firmware. Firmware belongs to `windows-11-hardware` and requires the OEM recovery procedure. Do not offer **Reset this PC** (Settings > System > Recovery) as cleanup. Do not enable BitLocker as maintenance (`windows-11-security`).
+Follow `../windows-pc-helper/references/non-destructive-change.md`. Before disk repair or a feature update, confirm the applicable recovery path and a user-data backup the user already has (do not invent one). **Do not create classic System Restore points on this PC.** Do not disable Point-in-time restore or delete its snapshots from this skill. Firmware belongs to `windows-11-hardware` and requires the OEM recovery procedure. Do not offer **Reset this PC** (Settings > System > Recovery) as cleanup. Do not enable BitLocker as maintenance (`windows-11-security`).
 
 ## Verify
 

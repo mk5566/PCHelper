@@ -1,21 +1,20 @@
 # Authoritative sources
 
-Retrieved **2026-08-13**. Re-fetch before stating servicing dates, known issues, or processor lists as current. Prefer Microsoft Learn, Microsoft Support, Windows Hardware Compatibility Program, and the PC/CPU/GPU/NIC/storage vendor.
+Re-fetch before stating servicing dates, known issues, builds, KBs, or processor lists as current. Prefer Microsoft Learn, Microsoft Support, Windows Hardware Compatibility Program, and the PC/CPU/GPU/NIC/storage vendor. Do not quote those numbers from this file.
 
 Do not invent hardware requirements, hidden switches, or unsupported configurations. If it is not on this page or a live re-fetch of these URLs, do not state it as a requirement or as a supported workaround.
 
 ## Servicing and editions
 
-| Claim | Source | Date on page |
-|---|---|---|
-| Annual feature update; Home/Pro 24 months, Enterprise/Education 36 months; monthly cumulative B releases | [Windows 11 release information](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) | 2026-08-11 |
-| 25H2 build 26200.9168, 24H2 build 26100.9168, 23H2 build 22631.7517 (Home/Pro 23H2 end of updates); 2026-08 B is KB5121003 for 24H2/25H2 | Same | 2026-08-11 |
-| 26H1 (build 28000) is for new early-2026 devices only; **not** an in-place update from 24H2 or 25H2; no hotpatch | Same | 2026-08-11 |
-| 25H2 is an enablement package on 24H2; features stay dormant until the package; one restart | [KB5054156](https://support.microsoft.com/topic/kb5054156-feature-update-to-windows-11-version-25h2-by-using-an-enablement-package-4d307e2d-3028-4323-bb46-552cff491643) | 2025 |
-| 24H2 Home/Pro end of updates 2026-10-13 | [24H2 known issues](https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-24h2) | 2025-03-27 note; re-check |
-| Hotpatch: Enterprise clients on 24H2/25H2; not 26H1 | Release information hotpatch calendar | 2026-08-11 |
+Family map and the rule for this PC: `editions-and-versions.md`. Current posture: `../../../../CONTINUE_HERE.md`. Dated history: `../../../../docs/history/2026.md`.
 
-This PC’s last inventory (2026-08-13) is **24H2, build 26100**, Windows 11 Home. Confirm with `Get-ComputerInfo` / `winver` before advising a feature update.
+| Claim | Source |
+|---|---|
+| Annual feature update; Home/Pro 24 months, Enterprise/Education 36 months; monthly cumulative B releases. Re-fetch before quoting a date or build | [Windows 11 release information](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) |
+| 26H2 (family 26300) is GA and is the enablement update for eligible 24H2 and 25H2 devices. 26H1 (family 28000) is new silicon only, not an in-place update for this PC | [What's new in Windows 11, version 26H2](https://learn.microsoft.com/en-us/windows/whats-new/whats-new-windows-11-version-26h2) and release information |
+| Prefer `Get-CimInstance` and Settings for inventory. Do not write new `wmic` steps | Microsoft WMIC deprecation |
+
+Confirm DisplayVersion, `CurrentBuild`, and `UBR` with the identify commands in `editions-and-versions.md` before advising a feature update.
 
 ## Platform requirements
 
@@ -46,11 +45,11 @@ This PC’s last inventory (2026-08-13) is **24H2, build 26100**, Windows 11 Hom
 
 ## Recovery
 
-| Claim | Source | Retrieved |
-|---|---|---|
-| System Restore restores monitored Windows files and saved registry state; it does not capture BIOS/UEFI firmware | [Restoring the system](https://learn.microsoft.com/en-us/windows/win32/sr/restoring-the-system) | 2026-08-13 |
-| Create a point: Start → “Create a restore point” → System Protection tab → Create… | [System Protection](https://support.microsoft.com/windows/system-protection) | 2026-08-13 |
-| Reset this PC lives at Settings > System > Recovery; it is a reinstall, not a tweak rollback | [Reset your PC](https://support.microsoft.com/windows/reset-your-pc) | 2026-08-13 |
+| Claim | Source |
+|---|---|
+| System Restore: monitored Windows files and registry, not firmware. Intentionally off on this PC — do not re-enable | [Restoring the system](https://learn.microsoft.com/en-us/windows/win32/sr/restoring-the-system) |
+| Point-in-time restore is a different VSS feature (local files included, about 72 hours, started from WinRE). Read the live Recovery page. Do not delete its snapshots to enforce the System Restore decision | [Point-in-time restore](https://learn.microsoft.com/en-us/windows/configuration/point-in-time-restore) |
+| Reset this PC lives at Settings > System > Recovery; it is a reinstall, not a tweak rollback | [Reset your PC](https://support.microsoft.com/windows/reset-your-pc) |
 
 ## Discarded as sources
 

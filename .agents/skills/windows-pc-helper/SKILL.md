@@ -7,6 +7,14 @@ description: Inspect, diagnose, and safely maintain this specific Windows PC usi
 
 Use the local inventory as the baseline, gather current evidence, and choose the least invasive effective action. This skill is the orchestrator for **this PC**. Load a sibling skill for the procedure; do not restate those procedures here.
 
+## Fast orientation
+
+Do this before other PC work. The links are relative to this file. Run commands from the repository root.
+
+1. Read `../../../CONTINUE_HERE.md`. Open `../../../docs/history/2026.md` only for past detail.
+2. Run `../../../scripts/Get-PCStatus.ps1` (read-only, standard user). From the repository root: `& '.\scripts\Get-PCStatus.ps1'`.
+3. The live result wins over the snapshot and over any build number in these skills. Record drift in the snapshot. Do not change the PC to clear that drift without approval.
+
 ## Shared rules (all Windows 11 work)
 
 1. **Built-in first.** Settings, Task Manager, Resource Monitor, Reliability Monitor, Event Viewer, PowerShell/CIM, DISM, SFC, CHKDSK, Storage Sense, Windows Update, `powercfg`, Device Manager, Windows Security. A third-party tool only when it clearly adds a capability or accuracy the built-in tools lack; justify it, prefer Microsoft-endorsed or widely audited open source, and state the trust boundary. Ask before any download.
@@ -14,10 +22,10 @@ Use the local inventory as the baseline, gather current evidence, and choose the
 3. **Non-destructive modification.** Before registry, services, drivers, scheduled tasks, BCD, or system files: follow `references/non-destructive-change.md` — applicable recovery path, exact impact, prefer a change that cannot break unrelated apps/security/hardware, written rollback. Never call a change “safe” if it can leave the system inconsistent or less secure.
 4. **Visual, whole-system guidance.** User-facing steps follow `references/visual-guidance.md`: full Settings path, describe the live window (left nav, heading, controls top to bottom, dialogs). Capture the user’s real UI when possible. Never generate fake Settings screenshots.
 5. **Scope.** Everyday tasks; measured performance; privacy/security configuration the user asked for; updates and drivers; **storage and power optimization**; **common troubleshooting**. Full list: `references/visual-guidance.md` “Scope this project covers.”
-6. **Modular and progressive.** SKILL.md is the procedure only. Load a `references/` file when that fact is needed (sources, reject list, restore points, Settings map, risk, editions). Do not copy those tables into a skill body.
+6. **Modular and progressive.** SKILL.md is the procedure only. Load a `references/` file when that fact is needed (sources, reject list, recovery, Settings map, risk, editions). Do not copy those tables into a skill body.
 7. **Evidence, then action.** Separate observed facts, interpretation, recommendations, actions taken, and open questions. Verify after every change. Default is read-only until the user approves a named change.
 8. **Risk and privileges.** For each inspection batch and each proposed or executed persistent change, surface risk level and required privileges using `references/risk-and-privileges.md`. High or Destructive work stops for approval.
-9. **Preserve intentional posture on this PC.** Microsoft Defender was deliberately removed. Do not run DISM `/RestoreHealth` or SFC without explicit acceptance that protected Defender files may return. Do not enable BitLocker until recovery-key storage is planned.
+9. **Preserve intentional posture on this PC.** Microsoft Defender was deliberately removed. Do not run DISM `/RestoreHealth` or SFC without explicit acceptance that protected Defender files may return. Do not enable BitLocker until recovery-key storage is planned. Classic System Restore is **intentionally off** — do not re-enable it or create restore points unless the user reopens that decision. Point-in-time restore is separate; do not disable it or delete its snapshots for that reason (`references/non-destructive-change.md`). Current posture: `../../../CONTINUE_HERE.md`. History: `../../../docs/history/2026.md`.
 
 Read `references/windows-tool-map.md` before choosing a diagnostic or repair command. Read `references/sources.md` before stating version, servicing, or platform-requirement facts.
 
@@ -26,14 +34,15 @@ Read `references/windows-tool-map.md` before choosing a diagnostic or repair com
 | User intent | Skill |
 |---|---|
 | Inventory, “what is this PC”, refresh baseline | This skill (inventory workflow) |
-| Editions, Settings, feature updates, daily use, 24H2/25H2/26H1 | `windows-11-operate` |
+| Editions, Settings, feature updates, daily use, 26H2 on this PC, 26H1 new silicon | `windows-11-operate` |
 | Speed, **power optimization**, startup, “optimize”, Game Mode, HAGS | `windows-11-optimize` |
 | **Common troubleshooting**: crashes, errors, slowness diagnosis, boot problems | `windows-11-troubleshoot` |
 | Windows Update, **storage optimization**, DISM/SFC/CHKDSK, backups | `windows-11-maintain` |
 | TPM, Secure Boot, BitLocker, VBS, Memory Integrity, AV, firewall | `windows-11-security` |
 | Drivers, firmware, devices, CPU/GPU/storage compatibility | `windows-11-hardware` |
 
-- **Inventory or orientation:** Run `scripts/Collect-PCInventory.ps1`, then read `../../../inventory/PC_PROFILE.md`, `../../../inventory/BASELINE_ASSESSMENT.md` when present, and the relevant raw table.
+- **Orientation:** use **Fast orientation** above. Do not start with a full inventory.
+- **Inventory refresh:** Run `scripts/Collect-PCInventory.ps1`, then read `../../../inventory/PC_PROFILE.md` and the relevant raw table. `../../../inventory/BASELINE_ASSESSMENT.md` is historical and optional.
 - **Diagnosis:** Read the profile, reproduce or observe the symptom when safe, collect focused Windows evidence, form ranked hypotheses, and test the cheapest discriminating hypothesis first. Then follow `windows-11-troubleshoot`.
 - **Recommendation:** Compare compatibility, impact, cost, reversibility, and risk. Clearly label facts versus inference.
 - **Maintenance or repair:** Propose the exact change first. Act only after approval, then verify the result and record what changed.
@@ -48,7 +57,7 @@ Read `references/windows-tool-map.md` before choosing a diagnostic or repair com
    ```
 
 2. Treat collection warnings as missing evidence. Do not infer that an inaccessible feature is disabled or absent.
-3. Read `../../../inventory/PC_PROFILE.md` first, then the dated `../../../inventory/BASELINE_ASSESSMENT.md` when present. Load only the relevant JSON or CSV sections for the user's question.
+3. Read `../../../inventory/PC_PROFILE.md` first. `../../../inventory/BASELINE_ASSESSMENT.md` is historical and optional; if its build disagrees with the profile, do not quote it. Load only the relevant JSON or CSV sections for the user's question.
 4. Refresh when the inventory is missing, older than 30 days, or hardware/software materially changed.
 5. Never add secrets or omitted identifiers to the inventory merely for completeness.
 

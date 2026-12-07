@@ -26,7 +26,7 @@ Record the top consumers and whether the device is on battery, Balanced/Best eff
 ## 2. High-value, reversible levers (in order)
 
 1. **Quit or uninstall the measured hog** (browser tabs, Electron apps, OEM overlay, RGB, “booster”). Use Settings > Apps, WinGet, or the vendor uninstaller. Not registry uninstall keys.
-2. **Startup apps:** Settings > Apps > Startup (`ms-settings:startupapps`). Each row is an app name, publisher, impact (High/Medium/Low/Not measured), and a toggle on the right. Turn **off** one named item. Same list exists under Task Manager > Startup apps. On this PC: Figma Agent, Edge, Firefox, Telegram, Whatup — only what the user agrees to.
+2. **Startup apps:** Settings > Apps > Startup (`ms-settings:startupapps`). Each row is an app name, publisher, impact (High/Medium/Low/Not measured), and a toggle on the right. Turn **off** one named item the user agrees to. Read the live list. The same list is under Task Manager > Startup apps.
 3. **Power mode:** Settings > System > Power & battery.
    - Battery life → Best power efficiency and/or Energy saver.
    - Interactive plugged-in work → Balanced (default on this PC).

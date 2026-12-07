@@ -1,63 +1,47 @@
 # Windows PC Helper
 
-This Codex project keeps a privacy-filtered understanding of this Windows PC and provides a safe workflow for troubleshooting and maintenance.
+A multi-agent workspace for understanding, troubleshooting, and maintaining one
+Windows 11 PC with Windows-native tools and privacy-filtered local evidence.
+It works with Claude Code, Codex, Google Antigravity, Grok, Muse, and humans.
 
-## What is included
+- **Rules for every agent:** [`AGENTS.md`](AGENTS.md)
+- **Current PC state (read first):** [`CONTINUE_HERE.md`](CONTINUE_HERE.md)
+- **Change history:** [`docs/history/`](docs/history/)
+- **Skills:** `.agents/skills/windows-pc-helper` (orchestrator) and
+  `windows-11-{operate,optimize,troubleshoot,maintain,security,hardware}`
+- **Secret policy:** [`SECURITY.md`](SECURITY.md)
 
-- A local orchestrator skill (`windows-pc-helper`) plus Windows 11 skills for operate, optimize, troubleshoot, maintain, security, and x86/x64 hardware.
-- A read-only inventory collector built from Windows PowerShell, CIM, registry inventory, and installed Windows modules.
-- A human-readable PC profile plus JSON/CSV evidence for deeper analysis.
-- Project safeguards that keep normal writes inside this folder and disable network access by default.
-
-The collector intentionally excludes secrets, user content, account lists, network addresses, Wi-Fi details, serial numbers, browser data, product keys, and recovery keys. The `inventory/` folder is ignored by Git.
-
-## Working across assistants
-
-This repository is designed to move cleanly between Codex, Google Antigravity,
-Grok Build, and human contributors. Start every task with
-[`CONTINUE_HERE.md`](CONTINUE_HERE.md), then follow
-[`COLLABORATION.md`](COLLABORATION.md). The repository never contains real
-credentials or machine-private inventory data.
+Machine inventory, logs, and backups stay local in the ignored `inventory/`,
+`work/`, and `.tmp/` folders. The collector excludes secrets, user content,
+account lists, network addresses, Wi-Fi details, serial numbers, browser data,
+product keys, and recovery keys.
 
 ## Useful requests
 
-- “Refresh my PC inventory and explain what changed.”
-- “Why is this PC slow? Diagnose it without changing anything.”
-- “Check storage health and tell me the safest cleanup options.”
-- “Review startup apps and recommend what I can disable.”
-- “Check Windows security, update, firmware, and driver posture.”
-- “Help me fix this error; use Windows tools first.”
+- "What is the current state of this PC?"
+- "Why is this PC slow? Diagnose it without changing anything."
+- "Find the root cause of this error, using Windows tools first."
+- "Check storage health and tell me the safest cleanup options."
+- "Check Windows security, update, firmware, and driver posture."
 
-## Manual commands
-
-Run an inventory from PowerShell:
+## Commands
 
 ```powershell
+# Fast live status (read-only, standard user)
+& '.\scripts\Get-PCStatus.ps1'
+
+# Full inventory refresh and validation (read-only; writes only to inventory/)
 & '.\.agents\skills\windows-pc-helper\scripts\Collect-PCInventory.ps1'
-```
-
-Validate the generated files:
-
-```powershell
 & '.\.agents\skills\windows-pc-helper\scripts\Test-PCInventory.ps1'
-```
 
-Run the shared Git safety preflight before committing:
+# Administrator inventory, from a normal PowerShell window
+$adminScript = Join-Path $PWD '.agents\skills\windows-pc-helper\scripts\Run-AdminInventory.ps1'
+$p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"' -f $adminScript)
+"Admin inventory exit code: $($p.ExitCode)"
 
-```powershell
+# Before every commit (scans staged content, validates skills)
 & '.\scripts\Test-RepositorySafety.ps1'
 ```
 
-Validate skill frontmatter and relative Markdown references directly:
-
-```powershell
-& '.\scripts\Test-SkillReferences.ps1'
-```
-
-Run the same scan as administrator from a normal PowerShell window:
-
-```powershell
-Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',"$PWD\.agents\skills\windows-pc-helper\scripts\Run-AdminInventory.ps1"
-```
-
-Some security and device details are only visible in an administrator PowerShell window. A normal-user scan is still useful and records any inaccessible sections as warnings.
+If the execution policy blocks a script, run it for that process only:
+`powershell -NoProfile -ExecutionPolicy Bypass -File <script>`.

@@ -1,60 +1,131 @@
-# Continuation checkpoint
+# Current state (snapshot)
 
-Updated: 2026-08-13 (Asia/Taipei)
-Handoff: **Codex → Codex, Google Antigravity, Grok Build, or human contributor**
+Last verified: **2026-12-07** (Asia/Taipei) by Claude Code with Codex, Antigravity,
+Grok, and Muse. Inventory: 2026-12-07, standard user, PASS with 4 expected access
+warnings.
 
-## Start here
+This file is the short current truth. **Overwrite it; never append a log.** Keep
+it at 150 lines or fewer (the safety preflight enforces this). Dated detail,
+verification, and rollback steps live in [`docs/history/2026.md`](docs/history/2026.md).
+Confirm this snapshot against the live PC with `scripts/Get-PCStatus.ps1`. When
+they disagree, the live result wins: record the drift here and fix nothing
+without approval.
 
-1. Read `AGENTS.md`, `PROJECT_STATUS.md`, and this file.
-2. Run `git status --short --branch`; after the authorized handoff push, expect a clean `main` tracking `origin/main` with zero commits ahead or behind.
-3. For PC work, load `$windows-pc-helper` and then the matching specialist skill.
-4. The `inventory/` and `work/` folders are local and ignored. A clean clone intentionally has no machine inventory; refresh it when needed.
+## System
 
-## Completed
+- Lenovo IdeaPad Slim 5 16IMH9 (83DC), BIOS N7CN35WW, Core Ultra 7 155H, 16 GB,
+  Intel Arc iGPU, 1 TB NVMe SSD (Healthy). C: has about 763 GB free of 952 GB.
+- **Windows 11 Home 26H2, build 26300.10075.** 26H2 is GA and serviced. Do not
+  propose 25H2 and do not roll back. Older notes that call 26300 an Insider build
+  are wrong. Re-fetch Microsoft release information before quoting servicing dates.
+- Secure Boot is on, TPM 2.0 is ready, and the firewall is on for all 3
+  profiles. UAC is on, but its secure-desktop prompt is off. That is a known
+  hardening gap: propose changing it, never flip it silently.
 
-- Built a modular Windows 11 skill set under `.agents/skills/`:
-  - orchestrator: `windows-pc-helper`
-  - specialists: `windows-11-operate`, `windows-11-optimize`, `windows-11-troubleshoot`, `windows-11-maintain`, `windows-11-security`, `windows-11-hardware`
-  - shared references: `windows-pc-helper/references/`
-  - device snapshot: `windows-11-hardware/references/this-pc.md`
-- Corrected all specialist-to-shared and skill-to-local-inventory paths.
-- Replaced weak or overbroad claims with primary Microsoft evidence for HAGS, Windows driver delivery, BCDEdit hypervisor launch control, component cleanup, and System Restore scope.
-- Recovery guidance now selects a method that can actually reverse or contain the change. BIOS/UEFI work uses the OEM recovery procedure; System Restore is not firmware rollback.
-- Risk reporting is concise for read-only batches and explicit for every persistent change.
-- Added `scripts/Test-SkillReferences.ps1` and integrated it into `scripts/Test-RepositorySafety.ps1`.
-- Corrective commits before this handoff:
-  - `f9a528d` Harden Windows skill references and recovery guidance
-  - `9604aa8` Make skill validation portable across line endings
+## Intentional posture: do not undo
 
-## Verified
+Each item was a deliberate user decision. Change one only if the user reopens it.
 
-- Repository safety preflight passed: no tracked credential/key paths and no common token/private-key markers.
-- All seven skills passed frontmatter and relative-reference validation.
-- Fresh-clone validation passed on Windows CRLF line endings with `inventory/` absent.
-- All tracked PowerShell scripts parsed successfully.
-- `git diff --check origin/main` passed before the final handoff commit.
-- Fresh-clone working tree was clean and the temporary validation clone was removed.
+- **Microsoft Defender Antivirus is removed** (2026-08-12) and no antivirus is
+  registered. Its orphan `MDCoreSvc` stays disabled or absent. Do not run DISM `/RestoreHealth` or SFC unless the user accepts
+  that Defender files may return.
+- **BitLocker is off on C:** (2026-08-13). It stays off until a recovery-key plan
+  exists.
+- **System Restore, File History, and legacy Windows Backup are disabled**
+  (2026-08-26). Windows RE and the OEM recovery partition are kept. Recovery is
+  done by exporting the named object first; see
+  `.agents/skills/windows-pc-helper/references/non-destructive-change.md`.
+  Point-in-time restore is a separate feature. Do not disable it to "match".
+- **Optional vendor services are disabled** (2026-08-26): `lfsvc`,
+  `logi_lamparray_service`, `AISpeechService`, `SenaryAudioApp.Svc`,
+  `UDCService`. Their driver packages were deliberately kept.
+- **Edge Secure DNS** is enforced through Cloudflare by machine policy
+  `HKLM\SOFTWARE\Policies\Microsoft\Edge` (`DnsOverHttpsMode=secure`), for Edge
+  only (2026-10-15).
+- **Startup apps are disabled** (2026-11-18): Edge auto-launch, Figma Agent,
+  Telegram, and Whatup. Keep ChineseInputSwitcher and Keyguard autostart
+  enabled.
+- **Standalone Python is 3.15 only** (`C:\Python315`; 2026-11-11). Keep Hermes's
+  private embedded Python and the uv-managed 3.11/3.12 runtimes.
+- Removed apps stay removed: CaskaydiaCove Nerd Fonts, TeamAgentX, xinmeng.
 
-## Current PC decisions and constraints
+## Drift and known issues (observed 2026-12-07)
 
-- Windows 11 Home remains **24H2**, build **26100.9168**; the 25H2 enablement package is not installed.
-- BitLocker remains declined for now; leave C: decrypted unless the user reopens the decision and plans recovery-key storage.
-- Preserve the intentionally Defender-removed posture. Do not run DISM `/RestoreHealth` or SFC unless the user accepts Defender files may return.
-- Use built-in Windows tools first. Do not use debloat packs, registry cleaners, driver-updater packs, unsupported requirement bypasses, or invented hidden settings.
-- Never commit credentials, keys, inventory, logs, browser state, or other machine-private data.
+- **`UDCService` is Running and Automatic**, although it was disabled on
+  2026-08-26. Lenovo Universal Device Client driver 26.10.0.6 was installed
+  2026-10-14, probably by Windows Update. A driver reinstall restoring the service
+  start type is the likely cause; this is an inference, not proven. Re-disabling
+  it needs user approval (Low risk, admin, no restart).
+- **The `PC Helper App Updates` task returned 0x1 on 2026-12-07 10:00.** Root
+  cause from `work/app-updates.log`: the Bitwarden CLI step found no single
+  official archive with a SHA-256 digest. Bitwarden was removed from the updater
+  later that day, so the next run (2026-12-14) should not repeat it. The same run
+  also logged "Failed in attempting to update the source: winget". It was
+  report-only and has not been diagnosed.
+- Hermes: the `nvidia-builder` model `deepseek-ai/deepseek-v4.1-flash` was
+  retired 2026-11-16 (HTTP 410). The `gemini-agy` one-shot probe hung. Both are
+  unchanged.
+- OpenViking extraction and recall were never verified end to end: the Gemini
+  free-tier quota returned HTTP 429 (2026-11-05).
+- Windows Home has no supported permanent per-device exclusion for Intel GPU
+  drivers from Windows Update (2026-10-27).
 
-## Git handoff
+## Active automation
 
-- Remote: `git@github.com:mk5566/PCHelper.git`
-- Branch: `main`
-- The user explicitly authorized pushing the completed reviewed handoff on 2026-08-13.
-- Do not force-push or rewrite history. Future tools should pull/fetch before new work and preserve unrelated changes.
+| Task | Runs | What |
+| --- | --- | --- |
+| PC Helper App Updates | Mon 10:00, user | Runs repo `scripts/Update-PCApps.ps1` directly; logs to `work/app-updates.log`. **Applies** updates for: Grok, agy, Codex, OpenCode, Claude Code, Herdr, cswap; portable Notepad++/HandBrake/MPC-BE; **all** WinGet-matched Microsoft Store apps; and Git through WinGet, but only if the machine task did not handle Git. **Report-only** for WinGet desktop packages, Chocolatey, and Android Platform-Tools. |
+| PC Helper Machine App Updates | Mon 10:00, elevated | Runs a **protected copy** in `%ProgramFiles%\PC Helper App Updater\`. Repo `scripts/Update-PCMachineApps.ps1` is the source; run its `-Register` (admin) to deploy a change. Updates Chocolatey, Python 3.15, Node.js 26.x, and Git. |
+| Hermes OpenViking SSH Tunnel | Logon, then every 5 min | `127.0.0.1:21933` to OpenViking on server `mk`. A last result of 0x800710E0 while the task is Running is normal: `IgnoreNew` skipped a duplicate start. |
+| Hermes_Gateway | Logon + 30 s | Hermes gateway. Served profiles: `default`, `gemini-agy`, `gpt-work-a`, `nvidia-builder`, `work-director`. |
+
+## Open decisions (user)
+
+1. Re-disable the drifted `UDCService`?
+2. Delete the `%LOCALAPPDATA%\hermes-cleanup-quarantine-20261207\` quarantine?
+   Keep it until the Edge automation profiles are confirmed expendable.
+3. Choose the replacement model for Hermes `nvidia-builder`.
+4. Remove the leftover Python 3.14 machine registry and package-cache entries
+   (elevated)? The retired helper is in `work/retired-scripts/`.
+5. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
+6. BitLocker: only if a recovery-key storage plan is made.
+
+## Local rollback material (ignored; never commit)
+
+- `inventory/edge-dns-policy-change/`, `inventory/node-update-20261016/`,
+  `inventory/hermes-opt-20261118/`, and other dated folders under `inventory/`.
+- `%LOCALAPPDATA%\HermesOpenVikingTunnel\task-before-repetition-20261201.xml`
+- `%LOCALAPPDATA%\hermes-cleanup-quarantine-20261207\` (with `manifest.csv`).
+- Hermes ZIP backups from 2026-11-05 contain secrets. Keep them local only.
+- `work/CONTINUE_HERE.full-before-20261207.md`: the full pre-restructure
+  handoff, unsanitized.
+- `work/retired-scripts/` holds the completed one-off scripts (Nerd Fonts, vendor
+  services, backup/restore removal, Python 3.14 remnants).
+  `work/local-scripts/Apply-AntigravityHarmonyFont.ps1` reapplies the Antigravity
+  font patch. It targets 2.8.1 and needs PowerShell 7.
+
+## Repository
+
+- Remote `origin` = `git@github.com:mk5566/PCHelper.git`, branch `main`. Push
+  only with user approval. Never force-push.
+- 2026-12-07 restructure:
+  - `AGENTS.md` is now the single rule file; it absorbed `COLLABORATION.md` and
+    `PROJECT_STATUS.md`.
+  - This file is now the snapshot, and history moved to `docs/history/`.
+  - Added `scripts/Get-PCStatus.ps1`.
+  - The safety preflight now scans staged content.
+  - The skills were corrected for 26H2 GA and Point-in-time restore.
+- Script hardening backlog (deferred; do not change live updater behavior without
+  a separate reviewed change):
+  - `Update-PCApps.ps1`: approved Store package scope, a single owner for machine
+    Git, and a rollback manifest for portable swaps.
+  - `Update-PCMachineApps.ps1`: lock shared with the user task, atomic staging of
+    the protected copy, and cleanup after a failed registration.
+  - BCD hypervisor scripts: identify the entry by GUID and re-enumerate after the
+    change.
 
 ## Next action
 
-No PC change is required. If the user later chooses 25H2, confirm Windows Update offers it, install through Settings, restart, refresh the local inventory, and update this checkpoint.
-
-## Open decisions
-
-- Whether and when to install the Windows 11 25H2 enablement package.
-- Whether to revisit BitLocker after a recovery-key plan exists.
+The next Monday run is 2026-12-14. Afterward, run `scripts/Get-PCStatus.ps1` and
+confirm that the App Updates task result is 0x0. Ask the user about open
+decision 1 (`UDCService`).

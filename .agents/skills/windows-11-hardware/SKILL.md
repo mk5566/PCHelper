@@ -24,7 +24,7 @@ Never: Driver Booster, Snappy Driver Installer packs, third-party BIOS hosts, or
 4. Propose **one** official package: name, version, URL, what it replaces, restart, rollback.
 5. After approval, install that package only. Verify Status OK, version, symptom, Reliability Monitor.
 
-Firmware: use the OEM procedure, charged battery + AC, and confirm the installed version against the vendor's current release at execution time. Establish the OEM-supported BIOS recovery or rollback path first; a Windows restore point cannot revert firmware. `Risk: High` · `Privilege: Firmware` · `Restart: Yes`.
+Firmware: use the OEM procedure, charged battery + AC, and confirm the installed version against the vendor's current release at execution time. Establish the OEM-supported BIOS recovery or rollback path first. Neither System Restore nor Point-in-time restore reverts firmware. `Risk: High` · `Privilege: Firmware` · `Restart: Yes`.
 
 ## Compatibility
 
@@ -32,4 +32,4 @@ CPU lists: [processor requirements](https://learn.microsoft.com/en-us/windows-ha
 
 ## Rollback
 
-Device Manager → Properties → **Driver** → **Roll Back Driver**. If greyed out, reinstall the last known-good OEM/IHV package. System Restore is the fallback.
+Device Manager → Properties → **Driver** → **Roll Back Driver**. If greyed out, reinstall the last known-good OEM/IHV package. Do **not** use classic System Restore (disabled on this PC). If Windows does not boot, use WinRE (automatic recovery screen or Shift+Restart). Do not start from Settings.
