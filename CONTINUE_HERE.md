@@ -38,7 +38,11 @@ Each item was a deliberate user decision. Change one only if the user reopens it
   Point-in-time restore is a separate feature. Do not disable it to "match".
 - **Optional vendor services are disabled** (2026-08-26): `lfsvc`,
   `logi_lamparray_service`, `AISpeechService`, `SenaryAudioApp.Svc`,
-  `UDCService`. Their driver packages were deliberately kept.
+  `UDCService`. Their driver packages were deliberately kept. `UDCService` was
+  found re-enabled (Running/Automatic) and disabled again on 2026-12-07. The
+  Lenovo UDC driver update (26.10.0.6, 2026-10-14) probably reset it, and a
+  future driver update may do so again. `Get-PCStatus.ps1` flags that drift.
+  Rollback backup: `inventory/udcservice-disable-20261207/`.
 - **Edge Secure DNS** is enforced through Cloudflare by machine policy
   `HKLM\SOFTWARE\Policies\Microsoft\Edge` (`DnsOverHttpsMode=secure`), for Edge
   only (2026-10-15).
@@ -51,11 +55,6 @@ Each item was a deliberate user decision. Change one only if the user reopens it
 
 ## Drift and known issues (observed 2026-12-07)
 
-- **`UDCService` is Running and Automatic**, although it was disabled on
-  2026-08-26. Lenovo Universal Device Client driver 26.10.0.6 was installed
-  2026-10-14, probably by Windows Update. A driver reinstall restoring the service
-  start type is the likely cause; this is an inference, not proven. Re-disabling
-  it needs user approval (Low risk, admin, no restart).
 - **The `PC Helper App Updates` task returned 0x1 on 2026-12-07 10:00.** Root
   cause from `work/app-updates.log`: the Bitwarden CLI step found no single
   official archive with a SHA-256 digest. Bitwarden was removed from the updater
@@ -81,14 +80,13 @@ Each item was a deliberate user decision. Change one only if the user reopens it
 
 ## Open decisions (user)
 
-1. Re-disable the drifted `UDCService`?
-2. Delete the `%LOCALAPPDATA%\hermes-cleanup-quarantine-20261207\` quarantine?
+1. Delete the `%LOCALAPPDATA%\hermes-cleanup-quarantine-20261207\` quarantine?
    Keep it until the Edge automation profiles are confirmed expendable.
-3. Choose the replacement model for Hermes `nvidia-builder`.
-4. Remove the leftover Python 3.14 machine registry and package-cache entries
+2. Choose the replacement model for Hermes `nvidia-builder`.
+3. Remove the leftover Python 3.14 machine registry and package-cache entries
    (elevated)? The retired helper is in `work/retired-scripts/`.
-5. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
-6. BitLocker: only if a recovery-key storage plan is made.
+4. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
+5. BitLocker: only if a recovery-key storage plan is made.
 
 ## Local rollback material (ignored; never commit)
 
@@ -127,5 +125,5 @@ Each item was a deliberate user decision. Change one only if the user reopens it
 ## Next action
 
 The next Monday run is 2026-12-14. Afterward, run `scripts/Get-PCStatus.ps1` and
-confirm that the App Updates task result is 0x0. Ask the user about open
-decision 1 (`UDCService`).
+confirm that the App Updates task result is 0x0 and that `UDCService` is still
+Disabled.
