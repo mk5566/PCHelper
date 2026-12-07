@@ -82,14 +82,11 @@ Each item was a deliberate user decision. Change one only if the user reopens it
 
 1. Delete the `%LOCALAPPDATA%\hermes-cleanup-quarantine-20261207\` quarantine?
    Keep it until the Edge automation profiles are confirmed expendable.
-2. Deploy the hardened machine updater with an elevated
-   `scripts/Update-PCMachineApps.ps1 -Register -WhatIf`, then `-Register`?
-   Until then the protected copy runs the pre-hardening script.
-3. Choose the replacement model for Hermes `nvidia-builder`.
-4. Remove the leftover Python 3.14 machine registry and package-cache entries
+2. Choose the replacement model for Hermes `nvidia-builder`.
+3. Remove the leftover Python 3.14 machine registry and package-cache entries
    (elevated)? The retired helper is in `work/retired-scripts/`.
-5. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
-6. BitLocker: only if a recovery-key storage plan is made.
+4. Uninstall the unused portable BleachBit and Bitwarden CLI folders?
+5. BitLocker: only if a recovery-key storage plan is made.
 
 ## Local rollback material (ignored; never commit)
 
@@ -123,12 +120,15 @@ Each item was a deliberate user decision. Change one only if the user reopens it
     never delete user config.
   - `Update-PCMachineApps.ps1 -Register` stages the copy atomically and restores
     the old copy and task if registration fails.
-  - The user script is live from the next run, 2026-12-14. The machine side is
-    **not deployed** until an approved elevated `-Register`.
+  - The user script is live from the next run, 2026-12-14. The machine side was
+    **deployed 2026-12-07 17:03** by an approved elevated `-Register`. The
+    installed copy's hash matches the repo, and the old copy is kept as
+    `.previous`.
 
 ## Next action
 
 The next Monday run is 2026-12-14. Afterward, run `scripts/Get-PCStatus.ps1` and
 confirm that the App Updates task result is 0x0, that `work/app-updates.log`
 shows the new lock and verification lines, and that `UDCService` is still
-Disabled. Then ask about open decision 2 (deploying the machine updater).
+Disabled. Confirm that both tasks report 0x0: the second one should log
+"Waiting for updater lock" and then run, not fail.
