@@ -1,9 +1,10 @@
 [CmdletBinding()]
 param(
-    [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
+    [string]$ProjectRoot
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $ProjectRoot) { $ProjectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..\..')).Path }
 $ProgressPreference = 'SilentlyContinue'
 $warnings = [System.Collections.Generic.List[object]]::new()
 
@@ -31,6 +32,12 @@ function ConvertTo-GiB {
     param($Bytes)
     if ($null -eq $Bytes) { return $null }
     [math]::Round(([double]$Bytes / 1GB), 2)
+}
+
+function Format-InventoryValue {
+    param($Value)
+    if ($null -eq $Value) { return 'Unavailable' }
+    $Value
 }
 
 function Convert-CimDate {
@@ -65,10 +72,19 @@ function Get-RegistryApps {
 
 function Get-CommandVersion {
     param([string]$Name, [string[]]$Arguments = @('--version'))
-    $command = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
+    $command = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $command) { return $null }
     $versionText = $null
-    try { $versionText = ((& $command.Source @Arguments 2>&1 | Select-Object -First 3) -join ' ').Trim() } catch {}
+    try {
+        $ErrorActionPreference = 'Continue'
+        $PSNativeCommandUseErrorActionPreference = $false
+        $output = @(& $command.Source @Arguments 2>$null)
+        if ($LASTEXITCODE -eq 0) {
+            $versionText = (($output | Select-Object -First 3) -join ' ').Trim()
+        }
+    } catch {
+        $versionText = $null
+    }
     [pscustomobject]@{ Name = $Name; VersionOutput = $versionText }
 }
 
@@ -272,12 +288,12 @@ $securityServices = @(Get-SafeData 'Windows security services' {
     }
 })
 $removedDefenderState = Get-SafeData 'Removed Defender state' {
-    $service = Get-CimInstance Win32_Service -Filter "Name='MDCoreSvc'" -ErrorAction SilentlyContinue
+    $service = Get-CimInstance Win32_Service -Filter "Name='MDCoreSvc'" -ErrorAction Stop
     [pscustomobject]@{
         MDCoreSvcPresent = $null -ne $service
         MDCoreSvcState = if ($service) { $service.State } else { $null }
         MDCoreSvcStartMode = if ($service) { $service.StartMode } else { $null }
-        PlatformExecutablePresent = Test-Path -LiteralPath 'C:\Program Files\Windows Defender\MpDefenderCoreService.exe'
+        PlatformExecutablePresent = Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Windows Defender\MpDefenderCoreService.exe') -ErrorAction Stop
     }
 } $null
 $defenderIntentionallyAbsent = $removedDefenderState -and
@@ -294,9 +310,10 @@ if ($defenderIntentionallyAbsent) {
 
 $firewall = @(Get-SafeData 'Firewall' {
     Get-NetFirewallProfile | ForEach-Object {
+        $enabled = [string]$_.Enabled
         [pscustomobject]@{
             Name = $_.Name
-            Enabled = $_.Enabled
+            Enabled = if ($enabled -in 'True','False') { $enabled -eq 'True' } else { $null }
             DefaultInboundAction = $_.DefaultInboundAction
             DefaultOutboundAction = $_.DefaultOutboundAction
         }
@@ -327,32 +344,44 @@ if ($null -eq $tpm) {
         $tpmToolText = ((tpmtool getdeviceinformation 2>&1) -join "`n")
         if ($LASTEXITCODE -ne 0) { throw "tpmtool exited with code $LASTEXITCODE" }
         $getTpmValue = {
-            param([string]$Label)
+            param([string]$Label, [switch]$Boolean)
             $match = [regex]::Match($tpmToolText, '(?m)^-' + [regex]::Escape($Label) + ':\s*(.+)$')
-            if ($match.Success) { $match.Groups[1].Value.Trim() } else { $null }
+            if (-not $match.Success) { return $null }
+            $value = $match.Groups[1].Value.Trim()
+            if ($Boolean) {
+                if ($value -in 'True','False') { return ($value -eq 'True') }
+                return $null
+            }
+            $value
         }
         $tpm = [pscustomobject]@{
-            TpmPresent = ((& $getTpmValue 'TPM Present') -eq 'True')
-            TpmReady = ((& $getTpmValue 'Ready For Storage') -eq 'True')
-            TpmInitialized = ((& $getTpmValue 'Is Initialized') -eq 'True')
+            TpmPresent = & $getTpmValue 'TPM Present' -Boolean
+            TpmReady = & $getTpmValue 'Ready For Storage' -Boolean
+            TpmInitialized = & $getTpmValue 'Is Initialized' -Boolean
             TpmVersion = (& $getTpmValue 'TPM Version')
             Manufacturer = (& $getTpmValue 'TPM Manufacturer Full Name')
             ManufacturerVersion = (& $getTpmValue 'TPM Manufacturer Version')
-            VulnerableFirmwareReported = ((& $getTpmValue 'TPM Has Vulnerable Firmware') -eq 'True')
+            VulnerableFirmwareReported = & $getTpmValue 'TPM Has Vulnerable Firmware' -Boolean
         }
+        if ($null -eq $tpm.TpmPresent -and $null -eq $tpm.TpmReady) { throw 'TPM output did not contain recognizable presence or readiness values.' }
     } catch {
-        $errorToRecord = if ($tpmPrimaryError) { $tpmPrimaryError } else { $_ }
-        Add-CollectionWarning -Section 'TPM' -ErrorRecord $errorToRecord
+        if ($tpmPrimaryError) { Add-CollectionWarning -Section 'TPM' -ErrorRecord $tpmPrimaryError }
+        Add-CollectionWarning -Section 'TPM native fallback' -ErrorRecord $_
         $tpm = $null
     }
 }
 
 $secureBoot = $null
 $secureBootPrimaryError = $null
-try { $secureBoot = [bool](Confirm-SecureBootUEFI -ErrorAction Stop) } catch { $secureBootPrimaryError = $_ }
+try {
+    $value = Confirm-SecureBootUEFI -ErrorAction Stop
+    if ($value -isnot [bool]) { throw 'Secure Boot returned no Boolean state.' }
+    $secureBoot = $value
+} catch { $secureBootPrimaryError = $_ }
 if ($null -eq $secureBoot) {
     try {
         $secureBootValue = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -Name UEFISecureBootEnabled -ErrorAction Stop).UEFISecureBootEnabled
+        if ($null -eq $secureBootValue -or $secureBootValue -notin 0,1) { throw 'The Secure Boot registry state was unavailable.' }
         $secureBoot = ($secureBootValue -eq 1)
     } catch {
         $errorToRecord = if ($secureBootPrimaryError) { $secureBootPrimaryError } else { $_ }
@@ -363,9 +392,9 @@ if ($null -eq $secureBoot) {
 $uac = Get-SafeData 'User Account Control' {
     $value = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
     [pscustomobject]@{
-        Enabled = ($value.EnableLUA -eq 1)
+        Enabled = if ($null -ne $value.EnableLUA) { $value.EnableLUA -eq 1 } else { $null }
         AdminConsentPromptLevel = $value.ConsentPromptBehaviorAdmin
-        SecureDesktopPrompt = ($value.PromptOnSecureDesktop -eq 1)
+        SecureDesktopPrompt = if ($null -ne $value.PromptOnSecureDesktop) { $value.PromptOnSecureDesktop -eq 1 } else { $null }
     }
 } $null
 
@@ -460,9 +489,16 @@ $updateService = Get-SafeData 'Windows Update service' {
 } $null
 
 $pendingReboot = [pscustomobject]@{
-    ComponentServicing = Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-    WindowsUpdate = Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
-    PendingFileRename = $null -ne (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations
+    ComponentServicing = Get-SafeData 'Pending restart: component servicing' {
+        Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending' -ErrorAction Stop
+    } $null
+    WindowsUpdate = Get-SafeData 'Pending restart: Windows Update' {
+        Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired' -ErrorAction Stop
+    } $null
+    PendingFileRename = Get-SafeData 'Pending restart: file rename' {
+        $sessionManager = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop
+        $null -ne $sessionManager.GetValue('PendingFileRenameOperations')
+    } $null
 }
 
 $recentCriticalEvents = @(Get-SafeData 'Recent critical and error event summary' {
@@ -589,13 +625,16 @@ $securityGaps = [System.Collections.Generic.List[string]]::new()
 if ($defenderIntentionallyAbsent) { }
 elseif ($null -eq $defender) { $securityGaps.Add('Detailed Microsoft Defender status was unavailable in this session.') }
 elseif (-not $defender.RealTimeProtectionEnabled) { $securityGaps.Add('Microsoft Defender real-time protection is not reported as enabled.') }
-if (@($firewall | Where-Object { -not $_.Enabled }).Count -gt 0) { $securityGaps.Add('One or more Windows Firewall profiles are not reported as enabled.') }
+$firewallUnavailable = $firewall.Count -eq 0 -or @($firewall | Where-Object { $null -eq $_.Enabled }).Count -gt 0
+if ($firewallUnavailable) { $securityGaps.Add('One or more Windows Firewall profile states were unavailable.') }
+if (@($firewall | Where-Object { $_.Enabled -eq $false }).Count -gt 0) { $securityGaps.Add('One or more Windows Firewall profiles are disabled.') }
 if ($secureBoot -eq $false) { $securityGaps.Add('Secure Boot is reported as disabled.') }
 elseif ($null -eq $secureBoot) { $securityGaps.Add('Secure Boot status was unavailable in this session.') }
-if ($tpm -and $tpm.TpmPresent -and -not $tpm.TpmReady) { $securityGaps.Add('TPM is present but not reported as ready.') }
-elseif ($null -eq $tpm) { $securityGaps.Add('TPM status was unavailable in this session.') }
+if ($tpm.TpmPresent -eq $true -and $tpm.TpmReady -eq $false) { $securityGaps.Add('TPM is present but not reported as ready.') }
+elseif ($null -eq $tpm.TpmPresent -or ($tpm.TpmPresent -eq $true -and $null -eq $tpm.TpmReady)) { $securityGaps.Add('TPM status was unavailable in this session.') }
 if ($bitLocker.Count -eq 0) { $securityGaps.Add('BitLocker status was not available in this session.') }
-if ($uac -and $uac.Enabled -and -not $uac.SecureDesktopPrompt) { $securityGaps.Add('User Account Control is enabled, but elevation prompts are not configured for the secure desktop.') }
+if ($null -eq $uac.Enabled -or $null -eq $uac.SecureDesktopPrompt) { $securityGaps.Add('One or more User Account Control settings were unavailable.') }
+elseif ($uac.Enabled -and -not $uac.SecureDesktopPrompt) { $securityGaps.Add('User Account Control is enabled, but elevation prompts are not configured for the secure desktop.') }
 
 $profile = [System.Collections.Generic.List[string]]::new()
 $profile.Add('# PC profile')
@@ -625,14 +664,16 @@ $profile.Add('')
 $profile.Add('## Security snapshot')
 $profile.Add('')
 $profile.Add("- Secure Boot: $(if ($secureBoot -eq $true) { 'Enabled' } elseif ($secureBoot -eq $false) { 'Disabled' } else { 'Unavailable' })")
-$profile.Add("- TPM: $(if ($tpm) { "Version $($tpm.TpmVersion), present $($tpm.TpmPresent), ready $($tpm.TpmReady), initialized $($tpm.TpmInitialized), vulnerable firmware reported $($tpm.VulnerableFirmwareReported)" } else { 'Unavailable' })")
-$profile.Add("- Windows Firewall profiles enabled: $(@($firewall | Where-Object Enabled).Count) of $($firewall.Count)")
+$profile.Add("- TPM: $(if ($tpm) { "Version $(Format-InventoryValue $tpm.TpmVersion), present $(Format-InventoryValue $tpm.TpmPresent), ready $(Format-InventoryValue $tpm.TpmReady), initialized $(Format-InventoryValue $tpm.TpmInitialized), vulnerable firmware reported $(Format-InventoryValue $tpm.VulnerableFirmwareReported)" } else { 'Unavailable' })")
+$profile.Add("- Windows Firewall profiles enabled: $(if ($firewallUnavailable) { 'Unavailable' } else { "$(@($firewall | Where-Object Enabled).Count) of $($firewall.Count)" })")
 $antivirusRegistration = if ($securityCenterProducts.Count) { ($securityCenterProducts.Name -join ', ') } elseif ($securityCenterQuerySucceeded) { 'None registered' } else { 'Unavailable' }
 $profile.Add("- Security Center antivirus registration: $antivirusRegistration")
 $defenderStateText = if ($defenderIntentionallyAbsent) { 'Intentionally absent; orphan MDCoreSvc is stopped and disabled' } elseif ($defender) { "Real-time protection $($defender.RealTimeProtectionEnabled), signatures $($defender.AntivirusSignatureVersion)" } else { 'Unavailable in this session' }
 $profile.Add("- Microsoft Defender Antivirus: $defenderStateText")
 $profile.Add("- BitLocker/device encryption: $(if ($bitLocker.Count) { ($bitLocker | ForEach-Object { "$($_.MountPoint) $($_.ProtectionStatus), $($_.VolumeStatus)" }) -join '; ' } else { 'Unavailable in this session' })")
-$profile.Add("- User Account Control: $(if ($uac.Enabled) { 'Enabled' } else { 'Disabled' }); secure-desktop prompt $(if ($uac.SecureDesktopPrompt) { 'enabled' } else { 'disabled' })")
+$uacStatus = if ($null -eq $uac.Enabled) { 'Unavailable' } elseif ($uac.Enabled) { 'Enabled' } else { 'Disabled' }
+$promptStatus = if ($null -eq $uac.SecureDesktopPrompt) { 'Unavailable' } elseif ($uac.SecureDesktopPrompt) { 'Enabled' } else { 'Disabled' }
+$profile.Add("- User Account Control: $uacStatus; secure-desktop prompt $promptStatus")
 $profile.Add('')
 $profile.Add('## Capacity and health flags')
 $profile.Add('')
@@ -643,7 +684,10 @@ if ($problemDevices.Count) {
     foreach ($device in $problemDevices | Select-Object -First 20) { $profile.Add("- Device needs review: [$($device.Class)] $($device.FriendlyName) - status $($device.Status), problem $($device.Problem).") }
 } else { $profile.Add('- No present Plug and Play device reported a problem in this snapshot.') }
 if ($securityGaps.Count) { foreach ($gap in $securityGaps) { $profile.Add("- Security review: $gap") } } else { $profile.Add('- Defender, firewall, Secure Boot, TPM, and BitLocker returned no obvious summary-level gap.') }
-if ($pendingReboot.ComponentServicing -or $pendingReboot.WindowsUpdate -or $pendingReboot.PendingFileRename) { $profile.Add('- Windows reports a pending restart condition.') } else { $profile.Add('- No common pending-restart marker was found.') }
+$restartMarkers = @($pendingReboot.ComponentServicing, $pendingReboot.WindowsUpdate, $pendingReboot.PendingFileRename)
+if ($restartMarkers -contains $true) { $profile.Add('- Windows reports a pending restart condition.') }
+elseif ($restartMarkers -contains $null) { $profile.Add('- Pending restart status: Unavailable.') }
+else { $profile.Add('- No common pending-restart marker was found.') }
 $profile.Add('')
 $profile.Add('## Inventory counts')
 $profile.Add('')

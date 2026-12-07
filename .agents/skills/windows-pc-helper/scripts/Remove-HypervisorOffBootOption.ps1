@@ -1,10 +1,14 @@
-[CmdletBinding()]
+# BCD change. Obtain specific approval and confirm an applicable boot recovery path first.
+[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
 param(
-    [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path,
+    [string]$ProjectRoot,
     [string]$Description = 'Windows 11 (Hypervisor Off)'
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $PSCmdlet.ShouldProcess("Recorded Windows BCD entry '$Description'", 'Remove the hypervisor-off entry')) { return }
+if (-not $ProjectRoot) { $ProjectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..\..')).Path }
+
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator
 )

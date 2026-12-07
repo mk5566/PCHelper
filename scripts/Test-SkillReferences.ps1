@@ -4,6 +4,7 @@ param()
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $skillsRoot = Join-Path $projectRoot '.agents\skills'
+$inventoryRoot = (Join-Path $projectRoot 'inventory') + [System.IO.Path]::DirectorySeparatorChar
 $failures = [System.Collections.Generic.List[string]]::new()
 
 if (-not (Test-Path -LiteralPath $skillsRoot -PathType Container)) {
@@ -11,17 +12,23 @@ if (-not (Test-Path -LiteralPath $skillsRoot -PathType Container)) {
 }
 
 $skillFiles = @(Get-ChildItem -LiteralPath $skillsRoot -Recurse -Filter 'SKILL.md' -File)
+if ($skillFiles.Count -eq 0) {
+    throw 'No SKILL.md files found under .agents/skills.'
+}
+
 foreach ($skillFile in $skillFiles) {
-    $content = Get-Content -LiteralPath $skillFile.FullName -Raw
+    $content = Get-Content -LiteralPath $skillFile.FullName -Raw -Encoding UTF8
     $relativeSkillPath = $skillFile.FullName.Substring($projectRoot.Length + 1)
 
-    if (-not $content.StartsWith('---')) {
+    $frontmatter = [regex]::Match([string]$content, '\A---\r?\n(?<fields>[\s\S]*?)^---[ \t]*\r?$', 'Multiline')
+    if (-not $frontmatter.Success) {
         $failures.Add("Missing YAML frontmatter: $relativeSkillPath")
         continue
     }
 
-    $nameMatch = [regex]::Match($content, '(?m)^name:[ \t]*([^\r\n]+)\r?$')
-    $descriptionMatch = [regex]::Match($content, '(?m)^description:[ \t]*([^\r\n]+)\r?$')
+    $fields = $frontmatter.Groups['fields'].Value
+    $nameMatch = [regex]::Match($fields, '(?m)^name:[ \t]*([^\r\n]+)\r?$')
+    $descriptionMatch = [regex]::Match($fields, '(?m)^description:[ \t]*([^\r\n]+)\r?$')
     if (-not $nameMatch.Success) {
         $failures.Add("Missing frontmatter name: $relativeSkillPath")
     } elseif ($nameMatch.Groups[1].Value.Trim() -ne $skillFile.Directory.Name) {
@@ -32,33 +39,40 @@ foreach ($skillFile in $skillFiles) {
     }
 }
 
+$markdownLink = '(?:\]\(\s*|^\s*\[[^\]]+\]:\s*)(?:<(?<link>[^>]+)>|(?<link>(?:[^\s()<>]+|\([^\s()<>]*\))+))'
+$backtickedPath = '`(?<link>[^`\r\n]+\.(?:md|ps1))`'
 $markdownFiles = @(Get-ChildItem -LiteralPath $skillsRoot -Recurse -Filter '*.md' -File)
 foreach ($markdownFile in $markdownFiles) {
+    $relativeMarkdownPath = $markdownFile.FullName.Substring($projectRoot.Length + 1)
     $lineNumber = 0
-    foreach ($line in (Get-Content -LiteralPath $markdownFile.FullName)) {
+    foreach ($line in (Get-Content -LiteralPath $markdownFile.FullName -Encoding UTF8)) {
         $lineNumber++
-        foreach ($match in [regex]::Matches($line, '`([^`]+\.md)`')) {
-            $reference = $match.Groups[1].Value
-            if ($reference -match '^https?://' -or $reference -match '^[A-Za-z]:\\') {
+        $references = @([regex]::Matches($line, $markdownLink)) + @([regex]::Matches($line, $backtickedPath, 'IgnoreCase'))
+        foreach ($match in $references) {
+            $reference = $match.Groups['link'].Value
+            if ($reference -match '^(?:[A-Za-z][A-Za-z0-9+.-]*:|[/\\#])') {
                 continue
             }
 
-            $candidate = Join-Path $markdownFile.DirectoryName ($reference -replace '/', '\')
-            $resolvedCandidate = [System.IO.Path]::GetFullPath($candidate)
-            $inventoryRoot = [System.IO.Path]::GetFullPath((Join-Path $projectRoot 'inventory'))
-            if ($resolvedCandidate.StartsWith($inventoryRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
-                continue
-            }
-            if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
-                $relativeMarkdownPath = $markdownFile.FullName.Substring($projectRoot.Length + 1)
-                $failures.Add("Unresolved Markdown reference at ${relativeMarkdownPath}:$lineNumber -> $reference")
+            try {
+                $path = [uri]::UnescapeDataString(($reference -split '[#?]', 2)[0])
+                $candidate = [System.IO.Path]::GetFullPath((Join-Path $markdownFile.DirectoryName $path))
+                if ($candidate.StartsWith($inventoryRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    continue
+                }
+                $pathType = if ($match.Value.StartsWith('`')) { 'Leaf' } else { 'Any' }
+                if (-not (Test-Path -LiteralPath $candidate -PathType $pathType)) {
+                    $failures.Add("Unresolved Markdown reference at ${relativeMarkdownPath}:$lineNumber -> $reference")
+                }
+            } catch {
+                $failures.Add("Invalid Markdown reference at ${relativeMarkdownPath}:$lineNumber -> $reference")
             }
         }
     }
 }
 
 if ($failures.Count -gt 0) {
-    $failures | ForEach-Object { Write-Error $_ }
+    $failures | ForEach-Object { Write-Error $_ -ErrorAction Continue }
     throw "Skill reference validation failed with $($failures.Count) finding(s)."
 }
 
